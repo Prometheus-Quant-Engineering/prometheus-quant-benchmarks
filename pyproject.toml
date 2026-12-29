@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prometheus-quant-benchmarks"
+version = "2.0.0"
+authors = [
+  { name="Prometheus Quant Engineering", email="dev@prometheusquantengine.com" },
+]
+description = "Reproducible numerical verification suite auditing Prometheus Quant Engine v2.0 against exact Black-Scholes, Reiner-Rubinstein, COS-Heston/Bates, Margrabe, and Stulz references."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "prometheus-qengine>=2.0.0,<3.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+]
+
+[project.scripts]
+prometheus-benchmarks = "prometheus_benchmarks.run_suite:main"
+
+[project.urls]
+"Homepage" = "https://prometheusquantengine.com"
+"Documentation" = "https://prometheusquantengine.com/web-docs"
+"Source" = "https://github.com/Prometheus-Quant-Engineering/prometheus-quant-benchmarks"
+
+[tool.setuptools.packages.find]
+include = ["prometheus_benchmarks*"]
+exclude = ["tests*"]

@@ -1,0 +1,52 @@
+# Prometheus Quant Engine v2.0 — Reproducible Numerical Benchmarks
+
+[![API Status](https://img.shields.io/badge/API-Online-success?style=for-the-badge&color=059669)](https://prometheusquantengine.com/status)
+[![Documentation](https://img.shields.io/badge/Docs-Read-blue?style=for-the-badge)](https://prometheusquantengine.com/web-docs)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+
+Independent, zero-trust numerical audit suite verifying **[Prometheus Quant Engine v2.0](https://prometheusquantengine.com)** against exact closed-form and semi-analytical pricing references implemented in **pure Python stdlib (`math` + `cmath`)**.
+
+## Audited Analytical References
+
+| Engine / Contract | Pure-Python Exact Reference | Verified Invariants |
+| :--- | :--- | :--- |
+| **GBM European (`q = 2%`)** | Black–Scholes–Merton (1973) | Fair Value (`< 1e-5` at 1M paths) + analytical Delta |
+| **GBM Continuous Barrier** | Reiner–Rubinstein (1991) | Brownian Bridge survival accuracy + exact Knock-In / Knock-Out parity |
+| **Heston QE-M (`Feller` OK & Violated)** | Fang–Oosterlee (2008) COS + Albrecher (2007) Little Trap | Zero Euler truncation bias under $2\kappa\theta < \xi^2$ + `feller_satisfied` telemetry |
+| **Bates Jump-Diffusion** | Fang–Oosterlee (2008) COS-Bates | Compound Poisson crash-skew tail risk premium |
+| **2D Exchange Spread (`w = [1, -1]`)** | Margrabe (1978) | Fair Value, Deltas, Cross-Gamma, and exact `Rho == 0` |
+| **2D Worst-Of Call & Best-Of Put** | Stulz (1982) via Genz (2004) 16-pt BVN quadrature | Fair Value, Deltas, and analytical Cross-Gamma $\Gamma_{01}$ |
+| **3D / 5D Phoenix Autocallable** | Matrix Symmetry & Financial Bounds | Exact symmetric Cross-Gamma $\max|\Gamma_{ij} - \Gamma_{ji}| == 0.0$ |
+
+## Quickstart: Zero-Registration Audit (`--mode demo`)
+
+Runs 8 deterministic benchmarks across all 5 engines using the **Public Demo Key** (`pmt_live_public_colab_demo`, every test $\le 1\text{M OPS}_{\text{eff}}$):
+
+```bash
+git clone https://github.com/Prometheus-Quant-Engineering/prometheus-quant-benchmarks.git
+cd prometheus-quant-benchmarks
+pip install -e .
+prometheus-benchmarks --mode demo
+```
+
+## Full Institutional Audit (`--mode institutional`)
+
+Exercises synchronous singles, atomic `/batch` calls, and offloaded **AWS SQS / Fargate Spot** jobs (`500k` 2D exact grids, Feller-violating Heston/Bates async batch, and a `5×5` Cross-Gamma 5D Phoenix Autocallable). Total compute cost: **`~0.605 Cr`** (~12% of your free `5.00 Cr` developer sandbox):
+
+```bash
+export PROMETHEUS_API_KEY="pmt_live_your_api_key_here"
+prometheus-benchmarks --mode institutional --json-out benchmark_report.json
+```
+
+> **Dedicated VPC / On-Premise Deployments:** You may optionally pass `--base-url` (or set `PROMETHEUS_BASE_URL`) to target a licensed private cluster endpoint.
+
+## Run Offline Reference Unit Tests
+
+```bash
+pip install -e ".[dev]"
+pytest -v
+```
+
+## Disclaimer & License
+
+Prometheus Quant Engine provides cloud numerical computation software and is not a registered broker-dealer or investment advisor. This repository is distributed under the MIT License.
