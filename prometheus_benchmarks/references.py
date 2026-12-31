@@ -4,10 +4,12 @@ Independent Pure-Python Analytical & Semi-Analytical Pricing References.
 Zero external numerical dependencies (uses Python stdlib `math` & `cmath` only) so every
 formula can be audited line-by-line by third-party quantitative engineers:
 - Black-Scholes-Merton (1973) with continuous yield q
+- Discrete Geometric Asian Call/Put closed-form lower bound (AM-GM / Jensen bound)
 - Reiner-Rubinstein (1991) continuous Down-and-Out / Down-and-In barrier
 - Fang-Oosterlee (2008) Fourier-Cosine (COS) Heston & Bates with Albrecher (2007) Little Heston Trap
 - Margrabe (1978) 2D Exchange / Spread option + central-difference Greeks
 - Stulz (1982) 2D Min/Max (Worst-Of / Best-Of) option via Genz (2004) 16-pt Gauss-Legendre BVN CDF
+- Exact closed-form Gaussian Portfolio VaR / CVaR & additive Euler Component CVaR
 """
 
 from __future__ import annotations
@@ -51,8 +53,20 @@ def norm_pdf(x: float) -> float:
     return math.exp(-0.5 * x * x) / math.sqrt(TWO_PI)
 
 
+def norm_inv_cdf(p: float) -> float:
+    """Exact inverse standard normal CDF via bisection on erfc (<1e-13)."""
+    lo, hi = -8.0, 8.0
+    for _ in range(100):
+        mid = 0.5 * (lo + hi)
+        if norm_cdf(mid) < p:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
 # ==============================================================================
-# 1. BLACK-SCHOLES-MERTON (1973) WITH CONTINUOUS DIVIDEND / FUNDING YIELD q
+# 1. BLACK-SCHOLES-MERTON (1973) & DISCRETE GEOMETRIC ASIAN CLOSED FORM
 # ==============================================================================
 
 
@@ -84,6 +98,22 @@ def bsm_full(
     vega = S * df_q * pdf_d1 * sqrt_T
     rho = phi * K * T * df_r * norm_cdf(phi * d2)
     return {"price": price, "delta": delta, "gamma": gamma, "vega": vega, "rho": rho}
+
+
+def geometric_asian_discrete_price(
+    S: float, K: float, T: float, r: float, q: float, sigma: float, M: int, is_call: bool = True
+) -> float:
+    """Exact discrete Geometric Asian price (strict analytical lower bound for Arithmetic Asian Call)."""
+    phi = 1.0 if is_call else -1.0
+    dt = T / float(M)
+    mu = (r - q) - 0.5 * sigma * sigma
+    vol_sq_g = (sigma * sigma * dt * (M + 1.0) * (2.0 * M + 1.0)) / (6.0 * M * T)
+    vol_g = math.sqrt(vol_sq_g)
+    mu_g = 0.5 * vol_sq_g + (mu * (M + 1.0)) / (2.0 * M)
+    denom = vol_g * math.sqrt(T)
+    d1 = (math.log(S / K) + (mu_g + 0.5 * vol_sq_g) * T) / denom
+    d2 = d1 - denom
+    return math.exp(-r * T) * phi * (math.exp(mu_g * T) * S * norm_cdf(phi * d1) - K * norm_cdf(phi * d2))
 
 
 # ==============================================================================
@@ -357,3 +387,40 @@ def stulz_2d_full(
          - stulz_2d_price(S1 - dSg1, S2 + dSg2, K, T, r, q1, q2, sig1, sig2, rho, is_min, is_call)
          + stulz_2d_price(S1 - dSg1, S2 - dSg2, K, T, r, q1, q2, sig1, sig2, rho, is_min, is_call)) / (4.0 * dSg1 * dSg2)
     return {"price": p0, "delta0": d0, "delta1": d1, "cross_gamma01": g01}
+
+
+# ==============================================================================
+# 5. EXACT ANALYTICAL GAUSSIAN PORTFOLIO VaR / CVaR & EULER DECOMPOSITION
+# ==============================================================================
+
+
+def gaussian_portfolio_risk_exact(
+    positions: list[float],
+    expected_returns: list[float],
+    volatilities: list[float],
+    corr_matrix: list[list[float]],
+    horizon_years: float,
+    alpha: float = 0.99,
+) -> dict[str, object]:
+    """Exact closed-form VaR, CVaR, Volatility, and Euler Component CVaR for Gaussian returns."""
+    d = len(positions)
+    sqrt_T = math.sqrt(horizon_years)
+    mu_p = sum(positions[i] * expected_returns[i] * horizon_years for i in range(d))
+    a = [positions[i] * volatilities[i] * sqrt_T for i in range(d)]
+    sigma_a = [sum(corr_matrix[i][j] * a[j] for j in range(d)) for i in range(d)]
+    sig_p = math.sqrt(max(sum(a[i] * sigma_a[i] for i in range(d)), 0.0))
+    z = norm_inv_cdf(alpha)
+    k_cvar = norm_pdf(z) / (1.0 - alpha)
+    var_val = -mu_p + sig_p * z
+    cvar_val = -mu_p + sig_p * k_cvar
+    comp_cvar = [
+        -positions[i] * expected_returns[i] * horizon_years + (a[i] * sigma_a[i] / sig_p) * k_cvar
+        for i in range(d)
+    ]
+    return {
+        "expected_pnl": mu_p,
+        "portfolio_volatility": sig_p,
+        "var": var_val,
+        "cvar": cvar_val,
+        "component_cvar": comp_cvar,
+    }

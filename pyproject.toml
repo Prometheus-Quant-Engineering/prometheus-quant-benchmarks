@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prometheus-quant-benchmarks"
-version = "2.0.0"
+version = "2.1.0"
 authors = [
   { name="Prometheus Quant Engineering", email="dev@prometheusquantengine.com" },
 ]
-description = "Reproducible numerical verification suite auditing Prometheus Quant Engine v2.0 against exact Black-Scholes, Reiner-Rubinstein, COS-Heston/Bates, Margrabe, and Stulz references."
+description = "Reproducible numerical verification suite auditing Prometheus Quant Engine v2.1 against exact Black-Scholes, Geometric Asian, Reiner-Rubinstein, COS-Heston/Bates, Margrabe, Stulz, and Gaussian Portfolio VaR/CVaR Euler references."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "prometheus-qengine>=2.0.0,<3.0.0",
+    "prometheus-qengine>=2.1.0,<3.0.0",
 ]
 
 [project.optional-dependencies]

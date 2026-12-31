@@ -5,6 +5,8 @@ from prometheus_benchmarks.references import (
     bsm_full,
     bsm_price,
     cos_heston_bates,
+    gaussian_portfolio_risk_exact,
+    geometric_asian_discrete_price,
     margrabe_full,
     reiner_rubinstein_down_out_call,
     stulz_2d_full,
@@ -18,6 +20,9 @@ def test_bsm_and_cos_zero_vol_of_vol_identity():
     )
     assert bs["price"] == pytest.approx(9.22700551, abs=1e-7)
     assert cos_bs == pytest.approx(bs["price"], abs=1e-7)
+
+    geom_asian = geometric_asian_discrete_price(100.0, 100.0, 1.0, 0.05, 0.02, 0.20, 10, is_call=True)
+    assert 0.0 < geom_asian < bs["price"]
 
 
 def test_put_call_parity_on_cos_heston_and_bates():
@@ -46,3 +51,17 @@ def test_reiner_rubinstein_margrabe_and_stulz():
     bo = stulz_2d_full(100.0, 100.0, 105.0, 1.0, 0.05, 0.02, 0.03, 0.25, 0.35, 0.60, False, False)
     assert wo["price"] > 0.0 and bo["price"] > 0.0
     assert wo["cross_gamma01"] > 0.0
+
+
+def test_gaussian_portfolio_risk_exact_euler():
+    pos = [500_000.0, -200_000.0]
+    ref = gaussian_portfolio_risk_exact(
+        positions=pos,
+        expected_returns=[0.08, 0.05],
+        volatilities=[0.20, 0.25],
+        corr_matrix=[[1.0, 0.4], [0.4, 1.0]],
+        horizon_years=10.0 / 252.0,
+        alpha=0.99,
+    )
+    assert float(ref["cvar"]) > float(ref["var"]) > 0.0
+    assert sum(ref["component_cvar"]) == pytest.approx(float(ref["cvar"]), rel=1e-12)

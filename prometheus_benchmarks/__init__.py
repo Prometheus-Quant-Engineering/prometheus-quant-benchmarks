@@ -1,3 +1,3 @@
-"""Reproducible Numerical Verification Suite for Prometheus Quant Engine v2.0."""
+"""Reproducible Numerical Verification Suite for Prometheus Quant Engine v2.1."""
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
