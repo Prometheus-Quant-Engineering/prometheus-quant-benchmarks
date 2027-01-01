@@ -449,26 +449,26 @@ def run_institutional_suite(client: PrometheusClient) -> list[AuditRow]:
 
 
 def print_report(rows: list[AuditRow], mode: str, base_url: str) -> None:
-    print("=" * 116)
+    print("=" * 120)
     print(f" PROMETHEUS QUANT ENGINE v2.1 — REPRODUCIBLE BENCHMARK AUDIT ({mode.upper()})")
     print(f" Target API: {base_url}")
-    print("=" * 116)
+    print("=" * 120)
     print(
-        f" {'Benchmark':<39} | {'Reference':<22} | {'Engine':>10} | {'Ref':>10} | {'Rel Err':>8} | {'Status':<6} | Note"
+        f" {'Benchmark':<39} | {'Reference':<22} | {'Engine':>12} | {'Ref':>12} | {'Rel Err':>8} | {'Status':<6} | Note"
     )
-    print("-" * 116)
+    print("-" * 120)
     total_cost = 0.0
     for r in rows:
         total_cost += r.cost_cr
         status = "PASS" if r.passed else "FAIL"
         print(
-            f" {r.name:<39} | {r.reference_model:<22} | {r.engine_value:10.5f} | "
-            f"{r.reference_value:10.5f} | {r.rel_error_pct:7.4f}% | {status:<6} | {r.note}"
+            f" {r.name:<39} | {r.reference_model:<22} | {r.engine_value:12.5f} | "
+            f"{r.reference_value:12.5f} | {r.rel_error_pct:7.4f}% | {status:<6} | {r.note}"
         )
-    print("-" * 116)
+    print("-" * 120)
     passed_count = sum(1 for r in rows if r.passed)
     print(f" Passed: {passed_count}/{len(rows)} | Total Billed Credits: {total_cost:.6f} Cr")
-    print("=" * 116)
+    print("=" * 120)
 
 
 def main() -> None:
